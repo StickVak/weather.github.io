@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Anlık Hava Durumu</title>
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #FF6F61, #DE425B, #A23B72); /* Red gradient */
+            background-size: 400% 400%;
+            animation: redGradientAnimation 15s ease infinite;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            color: #333;
+            overflow: hidden;
+            position: relative; /* Needed for absolute positioned snowflakes */
+        }
+
+        @keyframes redGradientAnimation {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        
+        .card {
+            background-color: rgba(255, 255, 255, 0.8); /* Semi-transparent white */
+            backdrop-filter: blur(10px); /* Frosted glass effect */
+            -webkit-backdrop-filter: blur(10px); /* For Safari */
+            padding: 40px; /* Daha fazla padding */
+            border-radius: 25px; /* Daha yuvarlak köşeler */
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2); /* Daha belirgin gölge */
+            text-align: center;
+            max-width: 450px; /* Biraz daha geniş */
+            width: 90%;
+            position: relative;
+            z-index: 10; /* Ensure card is above background and snowflakes */
+            border: 2px solid rgba(224, 122, 95, 0.7); /* Kırmızı tonlarında hafif bir çerçeve */
+            transition: all 0.3s ease; /* Hover efekti için */
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 50px rgba(0, 0, 0, 0.3);
+        }
+        
+        h1 {
+            color: #e07a5f; /* Ana kırmızı tonu */
+            margin-top: 0;
+            font-size: 2em; /* Biraz daha büyük başlık */
+        }
+        
+        h2 {
+            color: #ce4257; /* Daha koyu bir kırmızı tonu */
+            font-size: 1.6em;
+        }
+        
+        .message {
+            padding: 15px;
+            background-color: #f8d7da; /* Açık kırmızı arka plan */
+            color: #721c24; /* Koyu kırmızı yazı */
+            border: 1px solid #f5c6cb; /* Açık kırmızı çerçeve */
+            border-radius: 5px;
+            margin-top: 20px;
+        }
+        
+        .hidden {
+            display: none !important;
+        }
+        
+        .main-display {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 25px 0; /* Boşluk artışı */
+            color: #555;
+        }
+        
+        #weather-icon {
+            font-size: 4.5em; /* İkonu büyüt */
+            margin-right: 20px;
+            color: #e07a5f; /* Ana kırmızı tonu */
+        }
+        
+        #temperature {
+            font-size: 4.5em; /* Sıcaklığı büyüt */
+            font-weight: bold;
+        }
+        
+        #description {
+            font-style: italic;
+            color: #666; /* Renk biraz koyulaştı */
+            margin-bottom: 35px;
+            font-size: 1.1em; /* Yazı boyutunu artır */
+        }
+        
+        .details {
+            display: flex;
+            flex-wrap: wrap; /* Küçük ekranlarda alt alta gelmesi için */
+            justify-content: space-around;
+            padding: 15px;
+            border-top: 1px solid #eee;
+            margin-top: 20px;
+            font-size: 1em; /* Biraz daha büyük yazı */
+            color: #666;
+        }
+
+        .details > div {
+            flex: 1 1 45%; /* İkişerli satırlara bölmek için */
+            margin: 5px 0;
+            text-align: left;
+            padding-left: 10px;
+        }
+        
+        .details i {
+            margin-right: 8px; /* İkon boşluğunu artır */
+            color: #e07a5f; /* Ana kırmızı tonu */
+        }
+
+        .search-container {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 25px; /* Boşluğu artır */
+        }
+
+        #city-input {
+            padding: 12px 18px; /* Padding artır */
+            border: 1px solid #ccc;
+            border-radius: 25px; /* Yuvarlak köşeler */
+            margin-right: 12px;
+            width: 70%;
+            font-size: 1.1em; /* Yazı boyutunu artır */
+            outline: none;
+            transition: border-color 0.3s ease;
+        }
+
+        #city-input:focus {
+            border-color: #e07a5f; /* Focus rengi */
+        }
+
+        #search-button {
+            background-color: #ce4257; /* Koyu kırmızı düğme */
+            color: white;
+            border: none;
+            border-radius: 25px; /* Yuvarlak köşeler */
+            padding: 12px 20px; /* Padding artır */
+            cursor: pointer;
+            font-size: 1.1em; /* Yazı boyutunu artır */
+            transition: background-color 0.3s ease, transform 0.2s ease;
+        }
+
+        #search-button:hover {
+            background-color: #bc3908; /* Hover için daha koyu kırmızı */
+            transform: translateY(-2px); /* Hafif yukarı kalkma efekti */
+        }
+
+        .famous-cities-button {
+            background-color: #a23b72; /* Daha morumsu bir kırmızı tonu */
+            color: white;
+            border: none;
+            border-radius: 25px;
+            padding: 12px 20px;
+            cursor: pointer;
+            font-size: 1.1em;
+            margin-top: 15px; /* Arama butonundan sonra biraz boşluk */
+            transition: background-color 0.3s ease, transform 0.2s ease;
+            width: calc(100% - 80px); /* Karta göre genişlik ayarlaması */
+            max-width: 300px; /* Maksimum genişlik */
+        }
+
+        .famous-cities-button:hover {
+            background-color: #7b2c5d;
+            transform: translateY(-2px);
+        }
+
+        /* Snowflake animation */
+        .snowflakes {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            overflow: hidden;
+            z-index: 1; /* Below the card */
+        }
+
+        .snowflake {
+            position: absolute;
+            background: white;
+            border-radius: 50%;
+            animation: fall linear infinite;
+            opacity: 0.8;
+            box-shadow: 0 0 5px rgba(255, 255, 255, 0.5);
+        }
+
+        .snowflake.dark {
+            background: #333;
+            opacity: 0.6;
+            box-shadow: 0 0 5px rgba(0, 0, 0, 0.5);
+        }
+
+        @keyframes fall {
+            0% {
+                transform: translateY(-10%) translateX(0px) scale(1);
+                opacity: 0;
+            }
+            10% {
+                opacity: 0.8;
+            }
+            100% {
+                transform: translateY(100vh) translateX(50px) scale(0.5);
+                opacity: 0;
+            }
+        }
+
+        #copyright {
+            position: fixed; /* Ekranın altından kaybolmaması için */
+            bottom: 10px;
+            width: 100%;
+            text-align: center;
+            color: rgba(255, 255, 255, 0.7); /* Açık renk, arka planla uyumlu */
+            font-size: 0.8em;
+            z-index: 5; /* Kartın altında ama arka planın üstünde */
+        }
+
+        /* Modal Styles */
+        #famous-cities-modal {
+            display: none; /* Hidden by default */
+            position: fixed; /* Stay in place */
+            z-index: 100; /* Sit on top */
+            left: 0;
+            top: 0;
+            width: 100%; /* Full width */
+            height: 100%; /* Full height */
+            overflow: auto; /* Enable scroll if needed */
+            background-color: rgba(0,0,0,0.6); /* Black w/ opacity */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background-color: rgba(255, 255, 255, 0.95); /* Nearly opaque white */
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            margin: auto;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            width: 80%;
+            max-width: 400px;
+            text-align: center;
+            position: relative;
+        }
+
+        .modal-content h3 {
+            color: #e07a5f;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+        }
+
+        #city-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        #city-list li {
+            background-color: #f8d7da; /* Açık kırmızı */
+            color: #721c24;
+            padding: 10px 15px;
+            margin-bottom: 10px;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: background-color 0.3s ease, transform 0.2s ease;
+        }
+
+        #city-list li:hover {
+            background-color: #e07a5f; /* Hover rengi */
+            color: white;
+            transform: translateX(5px);
+        }
+
+        .close-button {
+            color: #ce4257;
+            position: absolute;
+            top: 15px;
+            right: 25px;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: color 0.3s ease;
+        }
+
+        .close-button:hover,
+        .close-button:focus {
+            color: #bc3908;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+    </style>
+</head>
+<body>
+    <div class="snowflakes"></div>
+
+    <div id="weather-app" class="card">
+        <h1>Anlık Hava Durumu</h1>
+        <div class="search-container">
+            <input type="text" id="city-input" placeholder="Şehir Adı Girin">
+            <button id="search-button"><i class="fas fa-search"></i></button>
+        </div>
+        
+        <button id="famous-cities-button" class="famous-cities-button">Ünlü Şehirler Hava Durumu</button>
+
+        <div id="loading" class="message">Konumunuz (IP Adresinden Tahmini) Alınıyor...</div>
+        
+        <div id="error" class="message hidden" style="background-color: #f8d7da; color: #721c24; border-color: #f5c6cb;">Konum veya Hava Durumu Bilgisi Alınamadı.</div>
+
+        <div id="weather-info" class="hidden">
+            <h2 id="location-name"></h2>
+            
+            <div class="main-display">
+                <i id="weather-icon" class="fas fa-sun"></i> 
+                <span id="temperature"></span>
+            </div>
+            
+            <p id="description"></p>
+
+            <div class="details">
+                <div><i class="fas fa-wind"></i> Rüzgar: <span id="wind-speed"></span></div>
+                <div><i class="fas fa-tint"></i> Nem: <span id="humidity"></span></div>
+                <div><i class="fas fa-thermometer-half"></i> Hissedilen: <span id="feels-like"></span></div>
+                <div><i class="fas fa-sun"></i> UV İndeksi: <span id="uv-index"></span></div>
+                <div><i class="fas fa-eye"></i> Görüş: <span id="visibility"></span></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Famous Cities Modal -->
+    <div id="famous-cities-modal" class="hidden">
+        <div class="modal-content">
+            <span class="close-button">&times;</span>
+            <h3>Ünlü Şehirler</h3>
+            <ul id="city-list">
+                <li data-city="Istanbul">İstanbul</li>
+                <li data-city="London">Londra</li>
+                <li data-city="Paris">Paris</li>
+                <li data-city="New York">New York</li>
+                <li data-city="Tokyo">Tokyo</li>
+            </ul>
+        </div>
+    </div>
+
+    <div id="copyright">© 2025 Hüseyin Çelikel. Tüm Hakları Saklıdır.</div>
+
+    <script>
+        // Weather API ikon kodlarını Font Awesome ikonlarıyla eşleştirme
+        function getWeatherIconClass(conditionCode, isDay) {
+            // Weather API, durumu bir kod ile belirtir. Bu kodlara göre en uygun Font Awesome ikonunu seçiyoruz.
+            // Bu sadece popüler kodların bir kısmıdır. Kapsamlı liste için Weather API dokümantasyonuna bakılabilir.
+            const iconMap = {
+                // Güneşli / Açık
+                1000: isDay ? 'fas fa-sun' : 'fas fa-moon', 
+                // Parçalı bulutlu
+                1003: isDay ? 'fas fa-cloud-sun' : 'fas fa-cloud-moon', 
+                // Bulutlu
+                1006: 'fas fa-cloud', 
+                // Kapalı / Çok bulutlu
+                1009: 'fas fa-cloud',
+                // Sisli / Puslu
+                1030: 'fas fa-smog',
+                1135: 'fas fa-smog',
+                // Hafif Çiseleme
+                1063: 'fas fa-cloud-sun-rain',
+                1150: 'fas fa-cloud-sun-rain',
+                1153: 'fas fa-cloud-sun-rain',
+                1180: 'fas fa-cloud-sun-rain',
+                1183: 'fas fa-cloud-showers-heavy',
+                // Orta / Yoğun Yağmur
+                1186: 'fas fa-cloud-showers-heavy',
+                1189: 'fas fa-cloud-showers-heavy',
+                1192: 'fas fa-cloud-rain',
+                1195: 'fas fa-cloud-rain',
+                1240: 'fas fa-cloud-rain',
+                1243: 'fas fa-cloud-rain',
+                // Kar / Sulu Kar
+                1069: 'fas fa-cloud-meatball', // Hafif sulu kar
+                1072: 'fas fa-cloud-meatball', // Hafif donan çiseleme
+                1114: 'fas fa-snowflake', // Kar yağışı
+                1117: 'fas fa-snowflake', // Yoğun kar
+                1210: 'fas fa-snowflake', // Hafif kar
+                1213: 'fas fa-snowflake', // Orta kar
+                1216: 'fas fa-snowflake', // Yoğun kar
+                1219: 'fas fa-snowflake', // Çok yoğun kar
+                1222: 'fas fa-snowflake', // Buz kristalleri
+                1225: 'fas fa-snowflake', // Buz topakları
+                1237: 'fas fa-snowflake', // Buzlu yağmur
+                1255: 'fas fa-snowflake', // Hafif kar yağışı
+                1258: 'fas fa-snowflake', // Yoğun kar yağışı
+                // Gök Gürültüsü / Fırtına
+                1087: 'fas fa-bolt', 
+                1273: 'fas fa-bolt', // Hafif gök gürültüsü
+                1276: 'fas fa-bolt', // Şiddetli gök gürültüsü
+                default: 'fas fa-cloud'
+            };
+            return iconMap[conditionCode] || iconMap.default;
+        }
+
+        function displayWeather(data) {
+            document.getElementById('loading').classList.add('hidden');
+            document.getElementById('error').classList.add('hidden'); 
+            document.getElementById('weather-info').classList.remove('hidden');
+
+            const capitalize = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+            
+            const location = data.location;
+            const current = data.current;
+            const isDay = current.is_day === 1; 
+
+            // Konum Adını Şehir ve Ülke olarak alıyoruz
+            document.getElementById('location-name').textContent = `${location.name}, ${location.country}`;
+            
+            // Sıcaklık (Celsius)
+            document.getElementById('temperature').textContent = `${Math.round(current.temp_c)}°C`;
+            
+            // Açıklama
+            document.getElementById('description').textContent = capitalize(current.condition.text);
+            
+            // İkon güncelleme
+            const iconElement = document.getElementById('weather-icon');
+            iconElement.className = getWeatherIconClass(current.condition.code, isDay);
+
+            // Rüzgar ve Nem
+            document.getElementById('wind-speed').textContent = `${current.wind_kph} km/s`;
+            document.getElementById('humidity').textContent = `${current.humidity}%`;
+            document.getElementById('feels-like').textContent = `${Math.round(current.feelslike_c)}°C`;
+            document.getElementById('uv-index').textContent = current.uv;
+            document.getElementById('visibility').textContent = `${current.vis_km} km`;
+        }
+
+        function handleError(message) {
+            document.getElementById('loading').classList.add('hidden');
+            document.getElementById('error').classList.add('hidden'); 
+            document.getElementById('weather-info').classList.add('hidden'); 
+            document.getElementById('error').textContent = message;
+            document.getElementById('error').classList.remove('hidden');
+        }
+
+        function fetchWeatherData(query) {
+            // ! DİKKAT: Bu anahtar, GitHub Pages'te veya kaynak kodda herkese açık olacaktır.
+            const API_KEY = 'd55ccfaf5ae04b02a60220629252510'; 
+            
+            // Weather API "current.json" endpoint'ini kullanıyoruz
+            // Query parametresi IP adresi veya konum adı olabilir
+            const API_URL = `https://api.weatherapi.com/v1/current.json?key=${API_KEY}&q=${query}&lang=tr`;
+
+            fetch(API_URL)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error(`HTTP Hatası! Durum kodu: ${response.status}`);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    // Weather API'den hata gelirse (örneğin API anahtarı geçersizse)
+                    if (data.error) {
+                         throw new Error(`API Hatası: ${data.error.message}`);
+                    }
+                    displayWeather(data);
+                })
+                .catch(error => {
+                    console.error('Hava durumu verisi çekilemedi:', error);
+                    handleError(`Hata: Hava durumu verisi alınırken sorun oluştu. Lütfen API anahtarınızı kontrol edin.`);
+                });
+        }
+        
+        // **********************************************
+        // IP Adresinden Konum Bilgisi Alma ve Hava Durumunu Çekme
+        // **********************************************
+        function getLocationAndWeather() {
+            document.getElementById('loading').textContent = 'IP Konumunuzdan Veri Alınıyor...';
+            
+            // Weather API, sorgu (q) parametresine 'auto:ip' yazıldığında 
+            // otomatik olarak gelen isteğin IP adresini algılayıp o konumu döndürür.
+            fetchWeatherData('auto:ip');
+        }
+
+        // Kar taneleri oluşturma ve animasyon
+        function generateSnowflakes() {
+            const snowflakesContainer = document.querySelector('.snowflakes');
+            const numberOfSnowflakes = 50; // Kar tanesi sayısı
+
+            for (let i = 0; i < numberOfSnowflakes; i++) {
+                const snowflake = document.createElement('div');
+                snowflake.classList.add('snowflake');
+                
+                // Rastgele boyut
+                const size = Math.random() * 3 + 2; // 2px ile 5px arası
+                snowflake.style.width = `${size}px`;
+                snowflake.style.height = `${size}px`;
+
+                // Rastgele başlangıç konumu
+                snowflake.style.left = `${Math.random() * 100}%`;
+                snowflake.style.top = `${Math.random() * 100 - 10}%`; // Ekranın biraz üstünden başlasın
+
+                // Rastgele animasyon süresi ve gecikme
+                const animationDuration = Math.random() * 15 + 10; // 10s ile 25s arası
+                snowflake.style.animationDuration = `${animationDuration}s`;
+                snowflake.style.animationDelay = `${Math.random() * animationDuration}s`;
+
+                // Beyaz ve siyah kar taneleri için rastgele renk
+                if (Math.random() > 0.5) {
+                    snowflake.classList.add('dark');
+                }
+
+                snowflakesContainer.appendChild(snowflake);
+            }
+        }
+
+        // Uygulamayı Başlat
+        document.addEventListener('DOMContentLoaded', () => {
+            // Kar tanelerini oluştur
+            generateSnowflakes();
+
+            // İlk yüklemede IP adresinden konum al
+            fetchWeatherData('auto:ip');
+
+            // Arama butonuna tıklama olayını dinle
+            document.getElementById('search-button').addEventListener('click', () => {
+                const city = document.getElementById('city-input').value.trim();
+                if (city) {
+                    document.getElementById('loading').textContent = `${city} için Hava Durumu Alınıyor...`;
+                    document.getElementById('loading').classList.remove('hidden');
+                    document.getElementById('error').classList.add('hidden');
+                    document.getElementById('weather-info').classList.add('hidden');
+                    fetchWeatherData(city);
+                } else {
+                    handleError('Lütfen bir şehir adı girin.');
+                }
+            });
+
+            // Ünlü şehirler butonuna tıklama olayını dinle
+            document.getElementById('famous-cities-button').addEventListener('click', () => {
+                document.getElementById('famous-cities-modal').classList.remove('hidden');
+            });
+
+            // Modal kapatma butonu
+            document.querySelector('.close-button').addEventListener('click', () => {
+                document.getElementById('famous-cities-modal').classList.add('hidden');
+            });
+
+            // Modal dışına tıklayınca kapatma
+            window.addEventListener('click', (event) => {
+                const modal = document.getElementById('famous-cities-modal');
+                if (event.target === modal) {
+                    modal.classList.add('hidden');
+                }
+            });
+
+            // Şehir listesindeki elemanlara tıklama
+            document.getElementById('city-list').addEventListener('click', (event) => {
+                if (event.target.tagName === 'LI') {
+                    const city = event.target.dataset.city;
+                    if (city) {
+                        document.getElementById('loading').textContent = `${city} için Hava Durumu Alınıyor...`;
+                        document.getElementById('loading').classList.remove('hidden');
+                        document.getElementById('error').classList.add('hidden');
+                        document.getElementById('weather-info').classList.add('hidden');
+                        fetchWeatherData(city);
+                        document.getElementById('famous-cities-modal').classList.add('hidden');
+                    }
+                }
+            });
+
+            // Enter tuşuna basıldığında da arama yap
+            document.getElementById('city-input').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    document.getElementById('search-button').click();
+                }
+            });
+        });
+    </script>
+</body>
+</html>
